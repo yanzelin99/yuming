@@ -1,0 +1,13 @@
+services:
+  remote-scanner:
+    build: .
+    command: ["uvicorn", "app.remote_scanner:app", "--host", "0.0.0.0", "--port", "19090"]
+    environment:
+      REMOTE_SCAN_TOKEN: "change-me"
+      RDAP_TIMEOUT: 10
+      REMOTE_MAX_CONCURRENT: 50
+      REMOTE_PER_SERVER_CONCURRENT: 5
+      REMOTE_WHOIS_MAX_CONCURRENT: 10
+      REMOTE_WHOIS_TIMEOUT: 10
+    ports:
+      - "19090:19090"

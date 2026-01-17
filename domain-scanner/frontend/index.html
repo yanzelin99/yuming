@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>域名扫描系统</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Spectral:wght@400;600&display=swap');
+
+        :root {
+            --bg-1: #f5efe6;
+            --bg-2: #e4f0ef;
+            --ink: #1f2937;
+            --muted: #6b7280;
+            --accent: #0f766e;
+            --accent-strong: #0ea5a4;
+            --accent-warm: #f59e0b;
+            --surface: #ffffff;
+            --surface-2: #f8f6f2;
+            --border: #e5e0d7;
+            --shadow: 0 18px 35px rgba(15, 23, 42, 0.08);
+            --shadow-soft: 0 6px 18px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Space Grotesk", "Noto Sans SC", "PingFang SC", sans-serif;
+            background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 100%);
+            min-height: 100vh;
+            padding: 24px;
+            color: var(--ink);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        body::before {
+            inset: -20vh -10vw auto auto;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle at 30% 30%, rgba(15, 118, 110, 0.18), transparent 65%);
+            filter: blur(10px);
+        }
+
+        body::after {
+            inset: auto auto -25vh -15vw;
+            width: 60vw;
+            height: 60vw;
+            background: radial-gradient(circle at 70% 70%, rgba(245, 158, 11, 0.2), transparent 60%);
+            filter: blur(10px);
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .layout {
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+        }
+
+        .column {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .column-left {
+            flex: 1.1;
+        }
+
+        .column-right {
+            flex: 0.9;
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: 18px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            margin-bottom: 22px;
+            animation: rise 0.6s ease forwards;
+            opacity: 0;
+        }
+
+        .column-left .card:nth-of-type(1) { animation-delay: 0.05s; }
+        .column-left .card:nth-of-type(2) { animation-delay: 0.12s; }
+        .column-left .card:nth-of-type(3) { animation-delay: 0.18s; }
+        .column-right .card { animation-delay: 0.1s; }
+
+        h1 {
+            font-family: "Spectral", "Songti SC", serif;
+            font-weight: 600;
+            margin-bottom: 18px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        h2 {
+            color: var(--ink);
+            margin-bottom: 14px;
+            font-size: 1.15em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            background: var(--surface);
+            color: var(--ink);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+        }
+
+        .btn {
+            padding: 11px 20px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+            color: white;
+            box-shadow: 0 10px 20px rgba(15, 118, 110, 0.25);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 24px rgba(15, 118, 110, 0.35);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--ink);
+            border-color: var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface-2);
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--accent-warm);
+            color: #2b1800;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .progress-container {
+            margin: 18px 0 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 28px;
+            background: #efe9df;
+            border-radius: 999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-strong), var(--accent-warm));
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 12px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 14px;
+            margin: 18px 0 10px;
+        }
+
+        .stat-card {
+            background: var(--surface-2);
+            padding: 14px;
+            border-radius: 14px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.18);
+            color: #8a5200;
+        }
+
+        .status-running {
+            background: rgba(14, 165, 233, 0.18);
+            color: #0369a1;
+        }
+
+        .status-completed {
+            background: rgba(16, 185, 129, 0.18);
+            color: #047857;
+        }
+
+        .status-paused {
+            background: rgba(245, 158, 11, 0.18);
+            color: #8a5200;
+        }
+
+        .status-failed {
+            background: rgba(239, 68, 68, 0.18);
+            color: #b91c1c;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #f4efe7;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        tr:hover {
+            background: #faf7f2;
+        }
+
+        .status-available {
+            color: #059669;
+            font-weight: 600;
+        }
+
+        .status-registered {
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        .status-unknown {
+            color: #d97706;
+            font-weight: 600;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .filter-bar select,
+        .filter-bar button,
+        .filter-bar input {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: var(--muted);
+        }
+
+        .task-info {
+            background: var(--surface-2);
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            border: 1px solid var(--border);
+        }
+
+        .task-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            gap: 8px;
+        }
+
+        .task-info-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .task-info-label {
+            color: var(--muted);
+        }
+
+        .task-info-value {
+            font-weight: 600;
+            color: var(--ink);
+            text-align: right;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 900px) {
+            body {
+                padding: 16px;
+            }
+
+            .layout {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 域名扫描系统</h1>
+
+        <div class="layout">
+            <div class="column column-left">
+                <!-- 创建任务表单 -->
+                <div class="card" id="createTaskCard">
+                    <h2>创建扫描任务</h2>
+                    <form id="scanForm">
+                        <div class="form-group">
+                            <label for="length">域名总长度 *</label>
+                            <input type="number" id="length" name="length" min="1" max="63" value="4" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="prefix">前缀（可选）</label>
+                            <input type="text" id="prefix" name="prefix" placeholder="例如: ab" pattern="[a-z]*">
+                            <small style="color: #666;">只能使用小写字母 a-z</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="suffix">后缀（可选）</label>
+                            <input type="text" id="suffix" name="suffix" placeholder="例如: xy" pattern="[a-z]*">
+                            <small style="color: #666;">只能使用小写字母 a-z</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tlds">TLD列表 *（用逗号分隔）</label>
+                            <input type="text" id="tlds" name="tlds" value="com" required>
+                            <small style="color: #666;">例如: com, cn, net</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="maxToScan">最大扫描数量（可选）</label>
+                            <input type="number" id="maxToScan" name="maxToScan" min="1" placeholder="留空表示扫描全部">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">开始扫描</button>
+                    </form>
+                </div>
+
+                <!-- 任务进度 -->
+                <div class="card hidden" id="progressCard">
+                    <h2>扫描进度</h2>
+
+                    <div id="taskInfo" class="task-info"></div>
+
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill">0%</div>
+                        </div>
+                    </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalScanned">0</div>
+                        <div class="stat-label">已扫描</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value status-available" id="availableCount">0</div>
+                        <div class="stat-label">可注册</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value status-registered" id="registeredCount">0</div>
+                        <div class="stat-label">已注册</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value status-unknown" id="unknownCount">0</div>
+                        <div class="stat-label">未知</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="cacheHitCount">0</div>
+                        <div class="stat-label">缓存命中</div>
+                    </div>
+                </div>
+
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="btn btn-warning" id="pauseBtn" onclick="pauseTask()">暂停</button>
+                        <button class="btn btn-success hidden" id="resumeBtn" onclick="resumeTask()">继续</button>
+                        <button class="btn btn-secondary" onclick="newTask()">新建任务</button>
+                    </div>
+                </div>
+
+                <!-- 扫描结果 -->
+                <div class="card hidden" id="resultsCard">
+                    <h2>扫描结果</h2>
+
+                    <div class="filter-bar">
+                        <select id="statusFilter" onchange="loadResults()">
+                            <option value="">全部状态</option>
+                            <option value="available">可注册</option>
+                            <option value="registered">已注册</option>
+                            <option value="unknown">未知</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="exportCSV()">导出CSV</button>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="resultsTable">
+                            <thead>
+                                <tr>
+                                    <th>域名</th>
+                                    <th>TLD</th>
+                                    <th>状态</th>
+                                    <th>响应时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultsBody">
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 15px;">
+                        <button class="btn btn-secondary" id="loadMoreBtn" onclick="loadMoreResults()">加载更多</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="column column-right">
+                <div class="card" id="cacheCard">
+                    <h2>域名状态数据库</h2>
+                    <div class="muted" id="cacheUpdatedAt">最近刷新：-</div>
+
+                    <div class="filter-bar">
+                        <select id="cacheStatusFilter" onchange="loadCache(true)">
+                            <option value="">全部状态</option>
+                            <option value="available">可注册</option>
+                            <option value="registered">已注册</option>
+                            <option value="unknown">未知</option>
+                        </select>
+                        <input type="text" id="cacheSearch" placeholder="搜索域名">
+                        <button class="btn btn-secondary" onclick="loadCache(true)">刷新</button>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="cacheTable">
+                            <thead>
+                                <tr>
+                                    <th>域名</th>
+                                    <th>状态</th>
+                                    <th>更新时间</th>
+                                    <th>响应时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cacheBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 15px;">
+                        <button class="btn btn-secondary" id="loadMoreCacheBtn" onclick="loadMoreCache()">加载更多</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTaskId = null;
+        let eventSource = null;
+        let resultsOffset = 0;
+        const RESULTS_LIMIT = 50;
+        let cacheOffset = 0;
+        const CACHE_LIMIT = 50;
+
+        // 创建扫描任务
+        document.getElementById('scanForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const length = parseInt(document.getElementById('length').value);
+            const prefix = document.getElementById('prefix').value;
+            const suffix = document.getElementById('suffix').value;
+            const tlds = document.getElementById('tlds').value.split(',').map(t => t.trim());
+            const maxToScan = document.getElementById('maxToScan').value ? parseInt(document.getElementById('maxToScan').value) : null;
+
+            try {
+                const response = await fetch('/scan/pattern', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        length,
+                        prefix,
+                        suffix,
+                        tlds,
+                        max_to_scan: maxToScan
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || '创建任务失败');
+                }
+
+                const task = await response.json();
+                currentTaskId = task.task_id;
+
+                // 显示进度卡片
+                document.getElementById('createTaskCard').classList.add('hidden');
+                document.getElementById('progressCard').classList.remove('hidden');
+                document.getElementById('resultsCard').classList.remove('hidden');
+
+                // 更新任务信息
+                updateTaskInfo(task);
+
+                // 开始监听进度
+                startProgressStream();
+
+                // 加载结果
+                loadResults();
+
+            } catch (error) {
+                alert('错误: ' + error.message);
+            }
+        });
+
+        // 更新任务信息显示
+        function updateTaskInfo(task) {
+            const taskInfo = document.getElementById('taskInfo');
+            taskInfo.innerHTML = `
+                <div class="task-info-row">
+                    <span class="task-info-label">任务ID:</span>
+                    <span class="task-info-value">${task.task_id}</span>
+                </div>
+                <div class="task-info-row">
+                    <span class="task-info-label">模式:</span>
+                    <span class="task-info-value">${task.prefix || ''}${'?'.repeat(task.length - task.prefix.length - task.suffix.length)}${task.suffix || ''}.${task.tlds.join(', ')}</span>
+                </div>
+                <div class="task-info-row">
+                    <span class="task-info-label">状态:</span>
+                    <span class="task-info-value"><span class="status-badge status-${task.status}">${task.status}</span></span>
+                </div>
+            `;
+        }
+
+        // 开始SSE进度流
+        function startProgressStream() {
+            if (eventSource) {
+                eventSource.close();
+            }
+
+            eventSource = new EventSource(`/scan/${currentTaskId}/stream`);
+
+            eventSource.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                updateProgress(data);
+            };
+
+            eventSource.onerror = function() {
+                console.error('SSE连接错误');
+                eventSource.close();
+            };
+        }
+
+        // 更新进度
+        function updateProgress(data) {
+            // 更新任务状态按钮
+            if (data.status === 'running') {
+                document.getElementById('pauseBtn').classList.remove('hidden');
+                document.getElementById('resumeBtn').classList.add('hidden');
+            } else if (data.status === 'paused') {
+                document.getElementById('pauseBtn').classList.add('hidden');
+                document.getElementById('resumeBtn').classList.remove('hidden');
+            } else if (data.status === 'completed') {
+                document.getElementById('pauseBtn').classList.add('hidden');
+                document.getElementById('resumeBtn').classList.add('hidden');
+                if (eventSource) {
+                    eventSource.close();
+                }
+            }
+
+            // 更新统计
+            document.getElementById('totalScanned').textContent = data.total_scanned;
+            document.getElementById('availableCount').textContent = data.available_count;
+            document.getElementById('registeredCount').textContent = data.registered_count;
+            document.getElementById('unknownCount').textContent = data.unknown_count;
+            document.getElementById('cacheHitCount').textContent = data.cache_hit_count ?? 0;
+
+            // 更新进度条
+            const totalTarget = typeof data.total_target === 'number' ? data.total_target : data.total_generated;
+            const progress = totalTarget > 0 ? Math.min(100, Math.round((data.total_scanned / totalTarget) * 100)) : 0;
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('progressFill').textContent = progress + '%';
+        }
+
+        // 加载结果
+        async function loadResults() {
+            if (!currentTaskId) return;
+
+            const statusFilter = document.getElementById('statusFilter').value;
+            resultsOffset = 0;
+
+            try {
+                const response = await fetch(`/scan/${currentTaskId}/results?status=${statusFilter}&limit=${RESULTS_LIMIT}&offset=0`);
+                const results = await response.json();
+                displayResults(results);
+            } catch (error) {
+                console.error('加载结果失败:', error);
+            }
+        }
+
+        // 加载更多结果
+        async function loadMoreResults() {
+            if (!currentTaskId) return;
+
+            const statusFilter = document.getElementById('statusFilter').value;
+            resultsOffset += RESULTS_LIMIT;
+
+            try {
+                const response = await fetch(`/scan/${currentTaskId}/results?status=${statusFilter}&limit=${RESULTS_LIMIT}&offset=${resultsOffset}`);
+                const results = await response.json();
+                appendResults(results);
+            } catch (error) {
+                console.error('加载更多结果失败:', error);
+            }
+        }
+
+        // 显示结果
+        function displayResults(results) {
+            const tbody = document.getElementById('resultsBody');
+            tbody.innerHTML = '';
+
+            if (results.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #666;">暂无结果</td></tr>';
+                document.getElementById('loadMoreBtn').classList.add('hidden');
+                return;
+            }
+
+            results.forEach(result => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${result.domain}</td>
+                    <td>${result.tld}</td>
+                    <td><span class="status-${result.status}">${result.status}</span></td>
+                    <td>${result.response_time ? result.response_time + 'ms' : '-'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            document.getElementById('loadMoreBtn').classList.remove('hidden');
+        }
+
+        // 追加结果
+        function appendResults(results) {
+            const tbody = document.getElementById('resultsBody');
+
+            if (results.length === 0) {
+                document.getElementById('loadMoreBtn').classList.add('hidden');
+                return;
+            }
+
+            results.forEach(result => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${result.domain}</td>
+                    <td>${result.tld}</td>
+                    <td><span class="status-${result.status}">${result.status}</span></td>
+                    <td>${result.response_time ? result.response_time + 'ms' : '-'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // 暂停任务
+        async function pauseTask() {
+            try {
+                const response = await fetch(`/scan/${currentTaskId}/pause`, { method: 'POST' });
+                if (response.ok) {
+                    alert('暂停请求已发送');
+                }
+            } catch (error) {
+                alert('暂停失败: ' + error.message);
+            }
+        }
+
+        // 恢复任务
+        async function resumeTask() {
+            try {
+                const response = await fetch(`/scan/${currentTaskId}/resume`, { method: 'POST' });
+                if (response.ok) {
+                    alert('恢复请求已发送');
+                    startProgressStream();
+                }
+            } catch (error) {
+                alert('恢复失败: ' + error.message);
+            }
+        }
+
+        // 新建任务
+        function newTask() {
+            if (eventSource) {
+                eventSource.close();
+            }
+            currentTaskId = null;
+            resultsOffset = 0;
+
+            document.getElementById('createTaskCard').classList.remove('hidden');
+            document.getElementById('progressCard').classList.add('hidden');
+            document.getElementById('resultsCard').classList.add('hidden');
+            document.getElementById('scanForm').reset();
+        }
+
+        // 导出CSV
+        function exportCSV() {
+            if (!currentTaskId) return;
+            window.open(`/scan/${currentTaskId}/export.csv`, '_blank');
+        }
+
+        function formatTime(isoString) {
+            if (!isoString) return '-';
+            const date = new Date(isoString);
+            if (Number.isNaN(date.getTime())) return isoString;
+            return date.toLocaleString();
+        }
+
+        async function loadCache(reset) {
+            if (reset) {
+                cacheOffset = 0;
+            }
+
+            const statusFilter = document.getElementById('cacheStatusFilter').value;
+            const query = document.getElementById('cacheSearch').value.trim();
+            const params = new URLSearchParams();
+            if (statusFilter) params.set('status', statusFilter);
+            if (query) params.set('q', query);
+            params.set('limit', CACHE_LIMIT);
+            params.set('offset', cacheOffset);
+
+            try {
+                const response = await fetch(`/cache/domains?${params.toString()}`);
+                const results = await response.json();
+                if (reset) {
+                    displayCache(results);
+                } else {
+                    appendCache(results);
+                }
+                const now = new Date();
+                document.getElementById('cacheUpdatedAt').textContent = `最近刷新：${now.toLocaleTimeString()}`;
+            } catch (error) {
+                console.error('加载缓存失败:', error);
+            }
+        }
+
+        function displayCache(results) {
+            const tbody = document.getElementById('cacheBody');
+            tbody.innerHTML = '';
+
+            if (!results || results.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #666;">暂无缓存数据</td></tr>';
+                document.getElementById('loadMoreCacheBtn').classList.add('hidden');
+                return;
+            }
+
+            results.forEach(result => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${result.domain}</td>
+                    <td><span class="status-${result.status}">${result.status}</span></td>
+                    <td>${formatTime(result.checked_at)}</td>
+                    <td>${result.response_time ? result.response_time + 'ms' : '-'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            document.getElementById('loadMoreCacheBtn').classList.remove('hidden');
+        }
+
+        function appendCache(results) {
+            const tbody = document.getElementById('cacheBody');
+
+            if (!results || results.length === 0) {
+                document.getElementById('loadMoreCacheBtn').classList.add('hidden');
+                return;
+            }
+
+            results.forEach(result => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${result.domain}</td>
+                    <td><span class="status-${result.status}">${result.status}</span></td>
+                    <td>${formatTime(result.checked_at)}</td>
+                    <td>${result.response_time ? result.response_time + 'ms' : '-'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function loadMoreCache() {
+            cacheOffset += CACHE_LIMIT;
+            loadCache(false);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCache(true);
+            setInterval(() => loadCache(true), 15000);
+            const cacheSearch = document.getElementById('cacheSearch');
+            cacheSearch.addEventListener('keydown', function(event) {
+                if (event.key === 'Enter') {
+                    loadCache(true);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
